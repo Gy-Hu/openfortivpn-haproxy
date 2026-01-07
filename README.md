@@ -64,6 +64,31 @@ Some common command-line arguments for openfortivpn are:
 * `--otp=<opt>` although also better to omit this and you'll be prompted for it
 * `--realm=<realm>` if your server requires a realm, as seen as a path on the server URL
 
+### Avoid idle/NAT timeouts (PPP LCP echo keepalive)
+
+The container now sets PPP LCP echo keepalives by default to keep tunnels alive
+behind NAT or idle links. You can tune or disable them with environment variables:
+
+| Variable               | Default | Meaning |
+|------------------------|---------|---------|
+| `PPP_LCP_INTERVAL`     | `20`    | Seconds between LCP echo requests. Set empty to disable. |
+| `PPP_LCP_FAILURE`      | `5`     | Number of missed echoes before pppd terminates the link. |
+| `PPP_LCP_ADAPTIVE`     | `1`     | When `1/true/yes`, only send echoes when no traffic flows. |
+
+Example (send an echo every 15s, drop after 3 misses):
+
+```sh
+docker run --rm -it \
+    --privileged \
+    -p 127.0.0.1:2222:2222 \
+    -e PORT_FORWARD="2222:10.248.12.11:22" \
+    -e PPP_LCP_INTERVAL=15 \
+    -e PPP_LCP_FAILURE=3 \
+    openfortivpn-haproxy:latest \
+    secure.example.com:443 \
+    --username=user
+```
+
 ## Examples
 
 ### Expose a remote RDP service

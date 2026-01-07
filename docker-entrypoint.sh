@@ -11,6 +11,20 @@ fi
 # Ensure the ppp device exists
 [ -c /dev/ppp ] || su-exec root mknod /dev/ppp c 108 0
 
+# Configure PPP keepalive (LCP echo) to prevent idle/NAT timeouts.
+# Tunable via env vars; defaults keep echoes every 20s, 5 misses to drop.
+PPP_LCP_INTERVAL=${PPP_LCP_INTERVAL:-20}
+PPP_LCP_FAILURE=${PPP_LCP_FAILURE:-5}
+PPP_LCP_ADAPTIVE=${PPP_LCP_ADAPTIVE:-1}
+if [ -n "${PPP_LCP_INTERVAL}" ]; then
+  su-exec root sh -c "touch /etc/ppp/options"
+  su-exec root sh -c "sed -i '/^lcp-echo-interval[[:space:]]/d;/^lcp-echo-failure[[:space:]]/d;/^lcp-echo-adaptive/d' /etc/ppp/options"
+  su-exec root sh -c "printf 'lcp-echo-interval %s\nlcp-echo-failure %s\n' \"${PPP_LCP_INTERVAL}\" \"${PPP_LCP_FAILURE}\" >> /etc/ppp/options"
+  case "${PPP_LCP_ADAPTIVE}" in
+    1|true|TRUE|yes|YES) su-exec root sh -c "echo 'lcp-echo-adaptive' >> /etc/ppp/options" ;;
+  esac
+fi
+
 # Generate regex search string
 r="^"                          # Required start of variable name
 r="${r}\(PORT_FORWARD\|REMOTE_ADDR\)[^=]*="  # Required variable name

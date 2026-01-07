@@ -1,5 +1,10 @@
 FROM alpine:3.21 AS builder
 
+# Optionally override APK repository (useful when the default mirror has SSL handshake issues).
+# You can pass --build-arg APK_REPO_URL=http://mirrors.aliyun.com/alpine (or another mirror).
+ARG APK_REPO_URL=https://dl-cdn.alpinelinux.org/alpine
+RUN sed -i "s#https://dl-cdn.alpinelinux.org/alpine#${APK_REPO_URL}#" /etc/apk/repositories
+
 ARG OPENFORTIVPN_VERSION=v1.23.1
 
 # Build openfortivpn binary
@@ -30,6 +35,10 @@ RUN apk update \
 
 # Build final image
 FROM alpine:3.21
+
+# Keep runtime stage in sync with chosen APK mirror.
+ARG APK_REPO_URL=https://dl-cdn.alpinelinux.org/alpine
+RUN sed -i "s#https://dl-cdn.alpinelinux.org/alpine#${APK_REPO_URL}#" /etc/apk/repositories
 
 RUN apk add --no-cache \
         ca-certificates \
